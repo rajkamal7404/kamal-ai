@@ -9,11 +9,17 @@ Endpoints:
   GET  /api/stats   {"total_qa": N, "recent": [...]}
   GET  /api/health  {"status": "ok"}
 """
+import os
+
 from flask import Flask, jsonify, render_template, request
 
 from kamal import memory
 from kamal.brain import ask
-from kamal.config import APP_NAME
+from kamal.config import APP_NAME, MAX_MESSAGE_LENGTH
+
+# Debug only when explicitly enabled, e.g. KAMAL_DEBUG=1 python app.py.
+# Default is False - never run with the debugger on in production.
+DEBUG = os.environ.get("KAMAL_DEBUG", "").strip().lower() in ("1", "true", "yes")
 
 app = Flask(__name__)
 memory.init_db()
@@ -45,10 +51,21 @@ def chat():
     message = (data.get("message") or "").strip()
     if not message:
         return jsonify({"error": "Message khaali hai. Kuch likhiye."}), 400
+    if len(message) > MAX_MESSAGE_LENGTH:
+        return (
+            jsonify(
+                {
+                    "error": (
+                        f"Message bahut lamba hai. Maximum {MAX_MESSAGE_LENGTH} "
+                        "characters allowed hai. Chhota message likhiye."
+                    )
+                }
+            ),
+            400,
+        )
     result = ask(message)
     return jsonify({"reply": result["reply"], "source": result["source"]})
 
 
 if __name__ == "__main__":
-    # debug=True only for local learning - never use in production.
-    app.run(host="127.0.0.1", port=5000, debug=True)
+    app.run(host="127.0.0.1", port=5000, debug=DEBUG)
