@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kamal AI - Aapka Seekhne Wala AI</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="brand">🌸 Kamal AI</div>
+    <p class="tagline">Aapka khud ka seekhne wala AI<br>Your own self-learning AI</p>
+    <button id="newChat" class="new-chat">+ New Chat</button>
+    <div class="stats">
+      <div>Stored Q&amp;A: <span id="qaCount">…</span></div>
+      <div class="hint">Kamal seedha jawab nahi deta jab use nahi pata — wo kehta hai wo seekh raha hai, aur aap use sikha sakte hain.</div>
+    </div>
+    <div class="teach-box">
+      <strong>Sikhana hai?</strong>
+      <p>seekho: [sawal] ka jawab [jawab] hai</p>
+      <p class="example">Example: seekho: varanasi kahan hai ka jawab Varanasi Uttar Pradesh mein hai</p>
+    </div>
+    <div class="footer">KAMALDNP • kamaldnp.com<br>Python • Flask • SQLite • No paid API</div>
+  </aside>
+
+  <main class="chat-area">
+    <header class="chat-header">
+      <h1>Kamal AI</h1>
+      <span class="badge">self-learning • Python</span>
+    </header>
+    <div id="messages" class="messages">
+      <div class="msg ai">
+        <div class="avatar">🌸</div>
+        <div class="bubble">Namaste! Main <strong>Kamal</strong> hoon. Mujhse Python, KAMALDNP ya general knowledge ke baare mein poochhiye. Jo main na jaanu, wo aap mujhe sikha sakte hain — likhiye: <em>seekho: [sawal] ka jawab [jawab] hai</em></div>
+      </div>
+    </div>
+    <form id="chatForm" class="composer">
+      <input id="chatInput" type="text" placeholder="Kamal se kuch poochhiye… Ask Kamal anything…" autocomplete="off" required>
+      <button type="submit">➤</button>
+    </form>
+    <p class="disclaimer">Kamal ek learning project hai — ye AGI nahi hai. Galat jawab mil sakta hai; internet se mile jawab ko verify kijiye.</p>
+  </main>
+</div>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
