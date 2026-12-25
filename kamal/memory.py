@@ -22,7 +22,13 @@ def _connect(db_path=None):
 
 
 def init_db(db_path=None):
-    """Create tables and seed starter Q&A if the table is empty."""
+    """Create tables and seed starter Q&A.
+
+    Seed Q&A are inserted with INSERT OR IGNORE on EVERY start, not
+    only when the table is empty. That way new questions added later
+    to seed_data.py reach an existing database, while a question the
+    user already taught (same norm_question) is never overwritten.
+    """
     conn = _connect(db_path)
     try:
         conn.execute(
@@ -47,14 +53,12 @@ def init_db(db_path=None):
             )
             """
         )
-        count = conn.execute("SELECT COUNT(*) AS c FROM qa_pairs").fetchone()["c"]
-        if count == 0:
-            for question, answer in SEED_QA:
-                conn.execute(
-                    "INSERT OR IGNORE INTO qa_pairs "
-                    "(question, norm_question, answer, source) VALUES (?, ?, ?, 'seed')",
-                    (question, normalise(question), answer),
-                )
+        for question, answer in SEED_QA:
+            conn.execute(
+                "INSERT OR IGNORE INTO qa_pairs "
+                "(question, norm_question, answer, source) VALUES (?, ?, ?, 'seed')",
+                (question, normalise(question), answer),
+            )
         conn.commit()
     finally:
         conn.close()
@@ -70,13 +74,26 @@ def normalise(text):
 
 
 def add_qa(question, answer, source="taught", db_path=None):
-    """Store (or update) a question-answer pair. Returns True on success."""
+    """Store (or update) a question-answer pair. Returns True on success.
+
+    A pair whose source is 'seed' is protected: it is NEVER
+    overwritten by a 'taught' / 'wikipedia' / 'web' answer. Only a
+    previously taught pair (source 'taught') may be updated by
+    teaching it again. Returns False when a seed pair was protected.
+    """
     question = question.strip()
     answer = answer.strip()
     if not question or not answer:
         return False
     conn = _connect(db_path)
     try:
+        existing = conn.execute(
+            "SELECT source FROM qa_pairs WHERE norm_question = ?",
+            (normalise(question),),
+        ).fetchone()
+        if existing and existing["source"] == "seed" and source != "seed":
+            # Seed answers are the trusted starter knowledge.
+            return False
         conn.execute(
             "INSERT INTO qa_pairs (question, norm_question, answer, source) "
             "VALUES (?, ?, ?, ?) "
