@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kamal ne kya seekha — Kamal AI</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="brand">🌸 Kamal AI</div>
+    <p class="tagline">Kamal ne ab tak kya seekha hai — sirf sikhaaya hua aur internet se mila, seed jawab yahan nahi dikhte aur delete bhi nahi hote.</p>
+    <a class="sidebar-link" href="/">← Chat par wapas</a>
+    <div class="footer">KAMALDNP • kamaldnp.com<br>Python • Flask • SQLite • No paid API</div>
+  </aside>
+
+  <main class="chat-area">
+    <header class="chat-header">
+      <h1>Kamal ne kya seekha</h1>
+      <span class="badge">{{ items|length }} seekhi hui baatein</span>
+    </header>
+    <div class="learned-list" id="learnedList">
+      {% if items %}
+        {% for item in items %}
+        <div class="learned-card" data-id="{{ item.id }}">
+          <div class="q">{{ item.question }}</div>
+          <div class="a">{{ item.answer }}</div>
+          <div class="meta">
+            <span>source: {{ item.source }} • {{ item.created_at }}</span>
+            <button onclick="deleteLearned({{ item.id }}, this)">Delete karo</button>
+          </div>
+        </div>
+        {% endfor %}
+      {% else %}
+        <p class="empty-note">Kamal ne abhi tak kuch naya nahi seekha hai. Chat me likhiye: <em>seekho: [sawal] ka jawab [jawab] hai</em> — ya koi aisa sawal poochhiye jiska jawab use internet se mile.</p>
+      {% endif %}
+    </div>
+  </main>
+</div>
+<script>
+async function deleteLearned(id, btn) {
+  if (!confirm("Ye seekhi hui baat delete kar dun?")) return;
+  const res = await fetch("/api/learned/" + id, { method: "DELETE" });
+  if (res.ok) {
+    btn.closest(".learned-card").remove();
+  } else {
+    const data = await res.json();
+    alert(data.error || "Delete nahi ho paya.");
+  }
+}
+</script>
+</body>
+</html>
