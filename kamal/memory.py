@@ -112,9 +112,47 @@ def get_all_qa(db_path=None):
     conn = _connect(db_path)
     try:
         rows = conn.execute(
-            "SELECT question, norm_question, answer, source FROM qa_pairs ORDER BY id"
+            "SELECT id, question, norm_question, answer, source "
+            "FROM qa_pairs ORDER BY id"
         ).fetchall()
         return [dict(row) for row in rows]
+    finally:
+        conn.close()
+
+
+def get_taught_qa(db_path=None):
+    """Return only the Q&A Kamal learned after seeding (taught / web).
+
+    Seed pairs are the trusted starter knowledge and are never listed
+    here, so they can never be deleted from the learned-items page.
+    """
+    conn = _connect(db_path)
+    try:
+        rows = conn.execute(
+            "SELECT id, question, answer, source, created_at FROM qa_pairs "
+            "WHERE source != 'seed' ORDER BY id DESC"
+        ).fetchall()
+        return [dict(row) for row in rows]
+    finally:
+        conn.close()
+
+
+def delete_qa(qa_id, db_path=None):
+    """Delete one learned Q&A pair by id. Returns True if deleted.
+
+    Seed pairs are protected and are never deleted: returns False
+    when the id belongs to a seed pair (or does not exist).
+    """
+    conn = _connect(db_path)
+    try:
+        row = conn.execute(
+            "SELECT source FROM qa_pairs WHERE id = ?", (qa_id,)
+        ).fetchone()
+        if not row or row["source"] == "seed":
+            return False
+        conn.execute("DELETE FROM qa_pairs WHERE id = ?", (qa_id,))
+        conn.commit()
+        return True
     finally:
         conn.close()
 
@@ -148,5 +186,43 @@ def get_recent_conversations(limit=20, db_path=None):
             (limit,),
         ).fetchall()
         return [dict(row) for row in reversed(rows)]
+    finally:
+        conn.close()
+
+
+def get_conversations(limit=50, offset=0, db_path=None):
+    """Chat history, newest first, with ids for viewing/deleting."""
+    conn = _connect(db_path)
+    try:
+        rows = conn.execute(
+            "SELECT id, user_message, reply, created_at FROM conversations "
+            "ORDER BY id DESC LIMIT ? OFFSET ?",
+            (limit, offset),
+        ).fetchall()
+        return [dict(row) for row in rows]
+    finally:
+        conn.close()
+
+
+def delete_conversation(conv_id, db_path=None):
+    """Delete one chat-history entry by id. Returns True if deleted."""
+    conn = _connect(db_path)
+    try:
+        cur = conn.execute(
+            "DELETE FROM conversations WHERE id = ?", (conv_id,)
+        )
+        conn.commit()
+        return cur.rowcount > 0
+    finally:
+        conn.close()
+
+
+def clear_conversations(db_path=None):
+    """Delete the whole chat history. Returns how many rows were removed."""
+    conn = _connect(db_path)
+    try:
+        cur = conn.execute("DELETE FROM conversations")
+        conn.commit()
+        return cur.rowcount
     finally:
         conn.close()
