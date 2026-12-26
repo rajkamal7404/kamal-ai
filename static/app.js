@@ -33,6 +33,55 @@ async function refreshStats() {
   } catch (e) { /* stats are optional */ }
 }
 
+const historyListEl = document.getElementById("historyList");
+
+function showHistoryItem(item) {
+  messagesEl.innerHTML = "";
+  addMessage(item.user_message, "user");
+  addMessage(item.reply, "ai");
+}
+
+async function refreshHistory() {
+  if (!historyListEl) return;
+  try {
+    const res = await fetch("/api/history?limit=30");
+    const data = await res.json();
+    historyListEl.innerHTML = "";
+    (data.history || []).forEach((item) => {
+      const row = document.createElement("div");
+      row.className = "history-item";
+      const label = document.createElement("span");
+      label.textContent = item.user_message;
+      label.title = item.user_message;
+      label.addEventListener("click", () => showHistoryItem(item));
+      const del = document.createElement("button");
+      del.className = "history-del";
+      del.textContent = "✕";
+      del.title = "Ye chat delete karo";
+      del.addEventListener("click", async (e) => {
+        e.stopPropagation();
+        await fetch("/api/history/" + item.id, { method: "DELETE" });
+        refreshHistory();
+      });
+      row.appendChild(label);
+      row.appendChild(del);
+      historyListEl.appendChild(row);
+    });
+    if (!historyListEl.children.length) {
+      historyListEl.innerHTML = "<div class='empty-note'>Abhi koi chat history nahi hai.</div>";
+    }
+  } catch (e) { /* history is optional */ }
+}
+
+const clearBtn = document.getElementById("clearHistory");
+if (clearBtn) {
+  clearBtn.addEventListener("click", async () => {
+    if (!confirm("Poori chat history delete kar dun?")) return;
+    await fetch("/api/history", { method: "DELETE" });
+    refreshHistory();
+  });
+}
+
 form.addEventListener("submit", async (e) => {
   e.preventDefault();
   const text = input.value.trim();
@@ -51,6 +100,7 @@ form.addEventListener("submit", async (e) => {
     thinking.remove();
     addMessage(data.reply || data.error || "Kuch gadbad hui.", "ai", data.source);
     refreshStats();
+    refreshHistory();
   } catch (err) {
     thinking.remove();
     addMessage("Server se connect nahi ho paya. Kya app.py chal raha hai?", "ai");
@@ -63,4 +113,5 @@ document.getElementById("newChat").addEventListener("click", () => {
 });
 
 refreshStats();
+refreshHistory();
 input.focus();
