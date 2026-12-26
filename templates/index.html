@@ -12,6 +12,15 @@
     <div class="brand">🌸 Kamal AI</div>
     <p class="tagline">Aapka khud ka seekhne wala AI<br>Your own self-learning AI</p>
     <button id="newChat" class="new-chat">+ New Chat</button>
+    <a class="sidebar-link" href="/seekha">📖 Kamal ne kya seekha — dekho / delete karo</a>
+    <div class="history-box">
+      <h3>Chat history</h3>
+      <div id="historyList" class="history-list"></div>
+      <div class="history-actions">
+        <a href="/api/history/export" download>Export (JSON)</a>
+        <button id="clearHistory" type="button">Saaf karo</button>
+      </div>
+    </div>
     <div class="stats">
       <div>Stored Q&amp;A: <span id="qaCount">…</span></div>
       <div class="hint">Kamal seedha jawab nahi deta jab use nahi pata — wo kehta hai wo seekh raha hai, aur aap use sikha sakte hain.</div>
